@@ -4,25 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Chaio Tracker</title>
+  <meta name="theme-color" content="#12372A" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;600;700&display=swap" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <script>
+    // Theme: bottle green + marigold. "amber" is the brand scale, "stone" the neutrals.
+    tailwind.config = { theme: { extend: { colors: {
+      amber: { 50: '#FFF6DC', 200: '#F9D77E', 600: '#F2A900', 800: '#1D5440', 900: '#12372A' },
+      stone: { 50: '#F6F8F4', 100: '#EDF1EA', 200: '#DCE3D9', 400: '#6E7E74', 500: '#5A6A61', 700: '#33443B', 900: '#14211B' },
+      emerald: { 600: '#17784D', 700: '#12633F' },
+      red: { 50: '#FFF0EC', 200: '#F6C3B6', 400: '#E5694A', 600: '#C63B1E', 700: '#A52E15', 800: '#85240F' }
+    } } } };
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body class="bg-stone-100 text-stone-900 pb-24 select-none">
 
   <!-- Top App Bar -->
-  <header class="sticky top-0 z-30 bg-amber-900 text-white px-4 py-3 flex items-center justify-between shadow">
+  <header class="app-bar sticky top-0 z-30 bg-amber-900 text-white px-4 py-3 flex items-center justify-between shadow">
     <div>
-      <h1 class="text-lg font-bold tracking-wide leading-tight">CHAIO</h1>
-      <p id="syncStatus" class="text-[11px] text-amber-200">Loading data...</p>
+      <h1 class="brand">Chaio</h1>
+      <p id="syncStatus" class="text-xs text-amber-200">Loading data...</p>
     </div>
     <div class="flex items-center gap-2">
       <!-- Language Toggle (only affects Murari Quick Log tab) -->
       <button id="langToggle" onclick="toggleLang()"
-        class="bg-amber-800 border border-amber-600 text-xs font-semibold px-3 py-1.5 rounded-full active:scale-95">
+        class="bg-amber-800 border border-amber-600 text-sm font-semibold px-4 h-10 rounded-full active:scale-95">
         हिंदी
       </button>
       <button onclick="refreshData()"
-        class="bg-amber-800 text-xs px-2.5 py-1.5 rounded-full active:scale-95" title="Sync">
+        class="bg-amber-800 text-lg w-10 h-10 rounded-full active:scale-95" title="Sync" aria-label="Sync">
         ↻
       </button>
     </div>
@@ -33,18 +46,18 @@
     <!-- TAB 1: QUICK LOG (MURARI) -->
     <section id="tab-log" class="space-y-4">
       <!-- Today snapshot -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="bg-white rounded-xl p-2.5 shadow-sm text-center">
-          <div id="lblTodayExp" class="text-[11px] text-stone-500">Today Spend</div>
-          <div id="statTodayExp" class="text-base font-bold text-stone-900">₹0</div>
+      <div class="stat-strip grid grid-cols-3">
+        <div class="p-3">
+          <div id="lblTodayExp" class="text-xs text-stone-500">Today Spend</div>
+          <div id="statTodayExp" class="stat-num text-stone-900">₹0</div>
         </div>
-        <div class="bg-white rounded-xl p-2.5 shadow-sm text-center">
-          <div id="lblCashExp" class="text-[11px] text-stone-500">Cash</div>
-          <div id="statCashExp" class="text-base font-bold text-emerald-700">₹0</div>
+        <div class="p-3">
+          <div id="lblCashExp" class="text-xs text-stone-500">Cash</div>
+          <div id="statCashExp" class="stat-num text-emerald-700">₹0</div>
         </div>
-        <div class="bg-white rounded-xl p-2.5 shadow-sm text-center">
-          <div id="lblLowStock" class="text-[11px] text-stone-500">Low Stock</div>
-          <div id="statLowStock" class="text-base font-bold text-red-600">0</div>
+        <div class="p-3">
+          <div id="lblLowStock" class="text-xs text-stone-500">Low Stock</div>
+          <div id="statLowStock" class="stat-num text-red-600">0</div>
         </div>
       </div>
 
@@ -107,20 +120,44 @@
     <section id="tab-admin" class="hidden space-y-4">
       <div id="adminLockCard" class="bg-white rounded-2xl p-5 shadow-sm text-center space-y-3">
         <h2 class="font-bold text-base">Admin Access</h2>
-        <p class="text-xs text-stone-500">Enter 4-digit PIN to add items &amp; Sutta prices</p>
-        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+        <p class="text-xs text-stone-500">Enter PIN to manage stock, items &amp; entries</p>
+        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
           class="w-32 mx-auto text-center text-2xl tracking-widest border rounded-xl py-2" />
-        <button onclick="unlockAdmin()" class="block w-full bg-amber-900 text-white font-bold py-2.5 rounded-xl">
+        <button id="btnUnlock" onclick="unlockAdmin()" class="block w-full bg-amber-900 text-white font-bold py-2.5 rounded-xl">
           Unlock
         </button>
       </div>
 
       <div id="adminPanel" class="hidden space-y-4">
-        <form id="addItemForm" class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <form id="adminStockForm" class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
           <div class="flex justify-between items-center">
-            <h2 class="font-bold text-base">Add New Item / Sutta</h2>
+            <h2 class="font-bold text-base">Add / Remove Stock</h2>
             <button type="button" onclick="lockAdmin()" class="text-xs text-red-600 font-semibold">Lock</button>
           </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnAdminIN" onclick="setAdminStockType('IN')"
+              class="py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white">Add Stock</button>
+            <button type="button" id="btnAdminOUT" onclick="setAdminStockType('OUT')"
+              class="py-2.5 rounded-xl font-bold text-sm bg-stone-100 text-stone-700">Remove Stock</button>
+          </div>
+
+          <select id="adminStockItem" required aria-label="Item"
+            class="w-full border rounded-xl px-3 py-2 text-sm bg-white"></select>
+
+          <div class="grid grid-cols-3 gap-2">
+            <input id="adminStockQty" type="number" inputmode="decimal" min="0.01" step="any" required placeholder="Qty" aria-label="Quantity"
+              class="border rounded-xl px-3 py-2 text-sm font-bold" />
+            <input id="adminStockNote" type="text" placeholder="Note (e.g. damaged)" aria-label="Note"
+              class="col-span-2 border rounded-xl px-3 py-2 text-sm" />
+          </div>
+
+          <button type="submit" id="btnAdminStockSave"
+            class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl active:scale-95">+ Add Stock</button>
+        </form>
+
+        <form id="addItemForm" class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+          <h2 class="font-bold text-base">Add New Item / Sutta</h2>
 
           <input id="newItemName" type="text" required placeholder="Item Name (e.g. Classic Milds)"
             class="w-full border rounded-xl px-3 py-2 text-sm" />
@@ -139,24 +176,24 @@
 
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="text-[11px] text-stone-500">Pack Size</label>
+              <label class="text-xs text-stone-500">Pack Size</label>
               <input id="newPackSize" type="number" value="1"
                 class="w-full border rounded-xl px-2 py-2 text-sm" />
             </div>
             <div>
-              <label class="text-[11px] text-stone-500">Buy ₹</label>
+              <label class="text-xs text-stone-500">Buy ₹</label>
               <input id="newCostPrice" type="number" step="0.01" value="0"
                 class="w-full border rounded-xl px-2 py-2 text-sm" />
             </div>
             <div>
-              <label class="text-[11px] text-stone-500">Sell ₹</label>
+              <label class="text-xs text-stone-500">Sell ₹</label>
               <input id="newSellPrice" type="number" step="0.01" value="0"
                 class="w-full border rounded-xl px-2 py-2 text-sm" />
             </div>
           </div>
 
           <div>
-            <label class="text-[11px] text-stone-500">Low Stock Alert Level (in base unit)</label>
+            <label class="text-xs text-stone-500">Low Stock Alert Level (in base unit)</label>
             <input id="newMinThreshold" type="number" required placeholder="e.g. 20"
               class="w-full border rounded-xl px-3 py-2 text-sm" />
           </div>
@@ -168,22 +205,27 @@
         </form>
 
         <div class="bg-white rounded-2xl p-4 shadow-sm">
-          <h3 class="font-bold text-sm mb-2">Recent Activity Log (with Timestamp)</h3>
+          <h3 class="font-bold text-sm mb-2">Stock Entries</h3>
           <div id="recentLogList" class="divide-y text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <h3 class="font-bold text-sm mb-2">Expense Entries</h3>
+          <div id="adminExpenseList" class="divide-y text-xs"></div>
         </div>
       </div>
     </section>
   </main>
 
   <!-- Quick Log Bottom Sheet Modal -->
-  <div id="logModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center">
+  <div id="logModal" class="hidden fixed inset-0 z-50 bg-amber-900/60 flex items-end justify-center">
     <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4">
       <div class="flex justify-between items-start">
         <div>
           <h3 id="modalItemTitle" class="text-lg font-bold">Item</h3>
           <p id="modalItemSub" class="text-xs text-stone-500">Current: 0</p>
         </div>
-        <button onclick="closeModal()" class="text-stone-400 text-2xl leading-none">&times;</button>
+        <button onclick="closeModal()" aria-label="Close" class="text-stone-500 text-3xl leading-none w-11 h-11 -mt-2 -mr-2">&times;</button>
       </div>
 
       <!-- IN / OUT Switch -->
@@ -214,22 +256,22 @@
 
   <!-- Bottom Navigation Bar -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-stone-200">
-    <div class="max-w-md mx-auto grid grid-cols-4 text-[11px] font-semibold">
-      <button onclick="switchTab('log')" id="nav-log" class="py-2.5 text-amber-900 flex flex-col items-center">
-        <span class="text-lg">⚡</span><span id="navLblLog">Quick Log</span>
+    <div class="max-w-md mx-auto grid grid-cols-4">
+      <button onclick="switchTab('log')" id="nav-log" class="nav-btn is-active">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg></span><span id="navLblLog">Quick Log</span>
       </button>
-      <button onclick="switchTab('stock')" id="nav-stock" class="py-2.5 text-stone-500 flex flex-col items-center">
-        <span class="text-lg">📦</span><span>Stock</span>
+      <button onclick="switchTab('stock')" id="nav-stock" class="nav-btn">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8"/></svg></span><span>Stock</span>
       </button>
-      <button onclick="switchTab('expense')" id="nav-expense" class="py-2.5 text-stone-500 flex flex-col items-center">
-        <span class="text-lg">₹</span><span>Expense</span>
+      <button onclick="switchTab('expense')" id="nav-expense" class="nav-btn">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h10M7 9h10M7 5h3a4 4 0 0 1 0 8H7l7 7"/></svg></span><span>Expense</span>
       </button>
-      <button onclick="switchTab('admin')" id="nav-admin" class="py-2.5 text-stone-500 flex flex-col items-center">
-        <span class="text-lg">⚙</span><span>Admin</span>
+      <button onclick="switchTab('admin')" id="nav-admin" class="nav-btn">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3 M5 11h14v9H5z M12 14.5v2.5"/></svg></span><span>Admin</span>
       </button>
     </div>
   </nav>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

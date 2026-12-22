@@ -64,10 +64,7 @@ chaio-tracker/
    ```javascript
    const API_URL = 'https://script.google.com/macros/s/YOUR_ID/exec';
    ```
-3. *(Optional)* Change the Admin PIN from `'1234'` to your own 4-digit PIN:
-   ```javascript
-   const ADMIN_PIN = '1234';
-   ```
+3. Set the Admin PIN in Apps Script, not in this code (the repository is public): **Project Settings (gear) → Script Properties → Add script property**, name `ADMIN_PIN`, value your PIN. Admin stays locked until this is set.
 
 ---
 
@@ -87,6 +84,12 @@ chaio-tracker/
 
 ### Adding New Items / Sutta Brands
 1. Tap the **Admin** tab (`⚙`).
-2. Enter your 4-digit PIN (default: `1234`).
+2. Enter your PIN (the `ADMIN_PIN` script property).
 3. Fill in the item name, category (`Sutta`, `Tea/Coffee`, `Cups`, `Biscuits`, `Raw Material`), unit, pack size, buy/sell price, and low-stock alert threshold.
 4. Tap **+ Save Item to Sheet** — it immediately appears as a tap tile on Murari's Quick Log screen.
+
+### Admin: Stock and Entries
+- **Add / Remove Stock:** pick the item, enter a quantity and optional note. You cannot remove more than is left.
+- **Delete an entry:** tap **Delete** next to a stock or expense entry, then tap **Sure?**. Balances update straight away. This removes the row from the Google Sheet.
+
+After changing `apps-script/Code.gs`, go to **Deploy → Manage deployments → Edit → New version → Deploy** so the Web App URL stays the same.
