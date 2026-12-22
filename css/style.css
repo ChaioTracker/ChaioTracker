@@ -1,4 +1,14 @@
-/* Custom mobile-first helpers */
+/* Chaio theme: bottle green, marigold, cutting-chai glasses */
+body {
+  font-family: 'Mukta', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+h2, h3, .brand, .stat-num {
+  font-family: 'Baloo 2', 'Mukta', system-ui, sans-serif;
+}
+input, select, button {
+  font-family: inherit;
+}
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -6,6 +16,89 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-body {
-  -webkit-tap-highlight-color: transparent;
+
+.app-bar {
+  border-bottom: 4px solid #F2A900;
+}
+.brand {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stat-strip {
+  background: #fff;
+  border: 1px solid #DCE3D9;
+  border-radius: 1rem;
+}
+.stat-strip > div + div {
+  border-left: 1px solid #DCE3D9;
+}
+.stat-num {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.glass {
+  width: 30px;
+  height: 36px;
+  flex: none;
+}
+.glass-tea {
+  fill: #F2A900;
+}
+.glass.is-low .glass-tea {
+  fill: #E5694A;
+}
+.glass-rim {
+  fill: none;
+  stroke: #12372A;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.glass.is-low .glass-rim {
+  stroke: #C63B1E;
+}
+
+nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #5A6A61;
+}
+.nav-ico {
+  padding: 3px 18px;
+  border-radius: 999px;
+}
+.nav-ico svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-btn.is-active {
+  color: #12372A;
+}
+.nav-btn.is-active .nav-ico {
+  background: #F2A900;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #F2A900;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.6;
 }
