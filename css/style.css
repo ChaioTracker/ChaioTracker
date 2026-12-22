@@ -1,0 +1,11 @@
+/* Custom mobile-first helpers */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+}
