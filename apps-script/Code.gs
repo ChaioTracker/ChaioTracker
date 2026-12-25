@@ -53,10 +53,20 @@ function setup() {
   secret_();
   clearMeta_();
   rebuildBalances_();
+  newOwnerCode();
+  try {
+    dailyJob();
+  } catch (err) {
+    console.log('The app is ready to use. Only the 8 am job (weekly and monthly emails, backups) is off, because its permission was not ticked. To turn it on later, run dailyJob and tick every box.');
+  }
+}
+
+/** Turns on the 8 am job. Safe to run more than once. */
+function dailyJob() {
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'morningJob')) {
     ScriptApp.newTrigger('morningJob').timeBased().everyDays(1).atHour(8).inTimezone(TZ).create();
   }
-  newOwnerCode();
+  console.log('The 8 am job is on.');
 }
 
 /** Run this if every owner has lost their phone or PIN. */
