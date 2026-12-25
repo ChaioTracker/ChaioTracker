@@ -1,7 +1,6 @@
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbwh554voHTVguNEf1jgPSeSJP5Ei1WJgd-n4Yh1JZSZEGfuM4Fg0ObJYps6IzmQytLaKw/exec';
 const RUN_CATS = ['Gas', 'Water', 'Milk', 'Snacks', 'Electricity', 'Rent', 'Salary', 'Repair', 'Misc'];
-const ITEM_CATS = ['Tea/Coffee', 'Sutta', 'Biscuits', 'Snacks', 'Cups', 'Raw Material'];
 const UNDO_MS = 5 * 60000;
 const DAY = 86400000;
 
@@ -14,8 +13,8 @@ const HI = {
   'Everything is in stock.': 'सब सामान है।', 'All stock': 'सारा स्टॉक', 'Wasted': 'खराब', 'Staff use': 'स्टाफ ने लिया', 'Count': 'गिनती', 'Add': 'जोड़ें',
   'How many did you count?': 'गिनकर कितना है?', 'How many?': 'कितना?', 'Daily closing': 'दिन का हिसाब', 'Cash given to owner (₹)': 'मालिक को दिया कैश (₹)',
   'Cash left in drawer (₹)': 'गल्ले में बचा कैश (₹)', 'UPI received (₹)': 'UPI से आया (₹)', 'Close the day': 'दिन बंद करें', 'Today is closed.': 'आज का हिसाब हो गया।',
-  'My entries today': 'आज की मेरी एंट्री', 'Log out': 'लॉग आउट', 'Enter your PIN': 'अपना PIN डालें', 'Open': 'खोलें', 'Back': 'वापस',
-  'Tea/Coffee': 'चाय/कॉफी', 'Sutta': 'सुट्टा', 'Biscuits': 'बिस्किट', 'Snacks': 'नाश्ता', 'Cups': 'कप', 'Raw Material': 'कच्चा माल', 'Gas': 'गैस', 'Water': 'पानी',
+  'My entries today': 'आज की मेरी एंट्री', 'Log out': 'लॉग आउट', 'Enter your PIN': 'अपना PIN डालें', '4 to 8 digits': '4 से 8 अंक', 'Open': 'खोलें', 'Back': 'वापस',
+  'Tea/Coffee': 'चाय/कॉफी', 'Sutta': 'सुट्टा', 'Biscuits': 'बिस्किट', 'Snacks': 'नाश्ता', 'Cups': 'कप', 'Cold Drinks': 'कोल्ड ड्रिंक', 'Other': 'अन्य', 'Raw Material': 'कच्चा माल', 'Gas': 'गैस', 'Water': 'पानी',
   'Milk': 'दूध', 'Electricity': 'बिजली', 'Rent': 'किराया', 'Salary': 'तनख्वाह', 'Repair': 'मरम्मत', 'Misc': 'अन्य', 'waiting': 'बाकी', 'Cancelled': 'रद्द',
   'No items yet. An owner can add them in More.': 'अभी कोई आइटम नहीं। मालिक "और" में जोड़ सकते हैं।', 'Count the drawer first, then fill this in.': 'पहले गल्ला गिनें, फिर भरें।',
   'Cash matches.': 'कैश सही है।', 'Cash is short by': 'कैश कम है', 'Cash is extra by': 'कैश ज़्यादा है', 'Tap again to confirm': 'पक्का करने के लिए फिर दबाएं',
@@ -220,7 +219,7 @@ function gate() {
   }
   const len = g.pin.length;
   return `<div class="gate"><div class="row"><h1>Chaio</h1><button class="pill" data-a="lang">${S.lang === 'hi' ? 'English' : 'हिंदी'}</button></div>
-    <p>${T('Enter your PIN')}</p><div class="dots" role="img" aria-label="${len} digits entered">${[...Array(Math.max(4, len))].map((_, i) => `<i class="${i < len ? 'on' : ''}"></i>`).join('')}</div><div class="err" role="alert">${esc(g.err)}</div>
+    <p>${T('Enter your PIN')} (${T('4 to 8 digits')})</p><div class="dots" role="img" aria-label="${len} digits entered">${[...Array(len)].map((_, i) => `<i class="${i < len ? 'on' : ''}"></i>`).join('')}</div><div class="err" role="alert">${esc(g.err)}</div>
     <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button data-a="key" data-v="${k}">${k}</button>`).join('')}<button data-a="key" data-v="del" aria-label="Delete">⌫</button><button data-a="key" data-v="0">0</button>
     <button class="go" data-a="login" ${len < 4 || S.busy ? 'disabled' : ''}>${S.busy ? '…' : T('Open')}</button></div></div>`;
 }
@@ -350,14 +349,14 @@ function stockPage() {
   const all = items().filter(i => i.active && i.track), low = all.filter(i => left(i.id) <= i.min);
   return `<div class="${low.length ? 'warn' : 'note'}"><h2>${T('To buy')}</h2>${low.length ? low.map(i => `<div class="row"><span>${esc(nm(i))}</span><b class="num">${left(i.id)} ${esc(i.unit)}</b></div>`).join('') : `<p>${T('Everything is in stock.')}</p>`}</div>
     <div class="card"><h2>${T('All stock')}</h2><div class="list">${all.map(i => `<button class="row" data-a="stock" data-v="${esc(i.id)}">${glass(left(i.id), i.min)}<span class="grow"><b>${esc(nm(i))}</b><span class="mute" style="display:block">${esc(T(i.cat))}${owner() ? ' · ' + rs(left(i.id) * i.cost) : ''}</span></span>
-    <b class="num ${left(i.id) <= i.min ? 'bad' : ''}">${left(i.id)} ${esc(i.unit)}</b></button>`).join('') || `<div class="empty">${T('No items yet. An owner can add them in More.')}</div>`}</div></div>`;
+    <b class="num ${left(i.id) <= i.min ? 'bad' : ''}">${left(i.id)} ${esc(i.unit)}</b></button>`).join('') || `<div class="empty">${T('No items yet. An owner can add them in More.')}</div>`}</div>${owner() ? `<div class="two"><button class="btn soft" data-a="additem" data-v="ready">+ Item to sell</button><button class="btn soft" data-a="additem" data-v="used">+ Supply</button></div>` : ''}</div>`;
 }
 function stockSheet(id, mode = 'WASTE', other) {
   const i = item(id), made = items().filter(x => x.active && !x.track && x.price > 0);
   openSheet(() => head(nm(i), `${left(id)} ${esc(i.unit)} ${T('left')}`) + seg('smode', [['WASTE', 'Wasted'], ['STAFF', 'Staff use'], ['COUNT', 'Count'], ...(owner() ? [['IN', 'Add']] : [])], mode) +
     `<form data-f="stock" data-id="${esc(id)}" data-m="${mode}" style="display:grid;gap:12px" novalidate>${mode !== 'COUNT' && mode !== 'IN' && made.length ? `<label>${T('Item')}<select name="what"><option value="${esc(id)}">${esc(nm(i))}</option>${made.map(m => `<option value="${esc(m.id)}">${esc(nm(m))}</option>`).join('')}</select></label>` : ''}
     <label>${T(mode === 'COUNT' ? 'How many did you count?' : 'How many?')}<input class="big num" name="qty" type="number" inputmode="decimal" step="any" min="0"></label>
-    <label>${T('Note (optional)')}<input name="note" maxlength="100" autocomplete="off"></label><div class="err" role="alert"></div><button class="btn gold">${T('Save')}</button></form>`);
+    <label>${T('Note (optional)')}<input name="note" maxlength="100" autocomplete="off"></label><div class="err" role="alert"></div><button class="btn gold">${T('Save')}</button></form>${owner() ? `<button class="btn soft" data-a="item" data-v="${esc(id)}">Edit or delete ${esc(i.name)}</button>` : ''}`);
 }
 function saveStock(f) {
   const m = f.dataset.m, id = f.what ? f.what.value : f.dataset.id, qty = Number(f.qty.value), i = item(id);
@@ -396,7 +395,8 @@ async function closeDay(f) {
   } catch (e) { btn.disabled = false; err.textContent = e.message; }
 }
 const subs = {
-  items: ['Items and prices', () => `<button class="btn" data-a="item" data-v="">+ Add item</button><div class="card"><div class="list">${items().map(i => `<button class="row" data-a="item" data-v="${esc(i.id)}"><span class="grow ${i.active ? '' : 'off'}"><b>${esc(i.name)}</b><span class="mute" style="display:block">${esc(i.cat)}${i.price ? ` · sell ${rs(i.price)} · cost ${rs(i.unitCost)}` : ` · cost ${rs(i.cost)} per ${esc(i.unit)}`}</span></span><span class="mute">›</span></button>`).join('') || '<div class="empty">Add your menu and ingredients here.</div>'}</div></div>`],
+  items: ['Menu, stock and prices', () => Object.keys(KINDS).map(k => { const list = items().filter(i => kindOf(i) === k);
+    return `<div class="card"><h2>${KINDS[k].title}</h2>${list.length ? `<div class="list">${list.map(i => `<button class="row" data-a="item" data-v="${esc(i.id)}"><span class="grow ${i.active ? '' : 'off'}"><b>${esc(i.name)}</b><span class="mute num" style="display:block">${[i.price ? 'Sell ' + rs(i.price) : '', 'cost ' + rs(i.unitCost) + ' per ' + esc(i.unit)].filter(Boolean).join(' · ')}</span></span><span class="mute">Edit ›</span></button>`).join('')}</div>` : `<p class="mute">${KINDS[k].help}</p>`}<button class="btn soft" data-a="additem" data-v="${k}">${KINDS[k].add}</button></div>`; }).join('')],
   entries: ['All entries', () => `<label>Date<input type="date" value="${S.entDate || day()}" max="${day()}" data-c="entdate"></label><div class="card">${S.entDate && S.entDate !== day() ? (S.entList ? entryList(S.entList, true) : '<div class="empty">Loading…</div>') : entryList(todayList(), true)}</div>`],
   people: ['Workers and owners', () => `<button class="btn" data-a="person" data-v="">+ Add person</button><div class="card"><div class="list">${S.boot.users.map(u => `<button class="row" data-a="person" data-v="${esc(u.id)}"><b class="grow ${u.active ? '' : 'off'}">${esc(u.name)}</b><span class="tag">${u.role}</span></button>`).join('')}</div></div>`],
   phones: ['Phones', () => `<button class="btn" data-a="invite">+ Approve a new phone</button><div class="card"><div class="list">${S.boot.devices.map(x => `<div class="row"><div class="grow ${x.active ? '' : 'off'}"><b>${esc(x.name)}</b><div class="mute">Added ${esc(x.at.slice(0, 10))}</div></div><button class="small ${x.active ? 'red' : ''}" data-a="device" data-v="${esc(x.id)}" data-k="${x.active ? '' : '1'}">${x.active ? 'Switch off' : 'Switch on'}</button></div>`).join('')}</div></div>`],
@@ -405,17 +405,28 @@ const subs = {
     <label>Email for daily, weekly and monthly reports<input name="reportEmail" type="email" value="${esc(s.reportEmail)}" autocomplete="email"></label><div class="err" role="alert"></div><button class="btn gold">Save</button></form>`; }],
   log: ['Change history', () => `<div class="card"><div class="list">${S.log ? S.log.map(l => `<div><b>${esc(l.action)}</b> · ${esc(l.person)}<div class="mute">${esc(l.timestamp.slice(0, 16))}${l.details ? ' · ' + esc(l.details) : ''}</div></div>`).join('') || '<div class="empty">No changes yet.</div>' : '<div class="empty">Loading…</div>'}</div></div>`]
 };
-function itemSheet(id) {
-  const i = id ? item(id) : { name: '', hi: '', cat: ITEM_CATS[0], unit: '', pack: 1, price: '', cost: '', min: '', active: true, track: true, recipe: [] };
-  const ing = items().filter(x => x.id !== id && x.track), rec = Object.fromEntries((i.recipe || []).map(r => [r.id, r.qty]));
-  openSheet(() => head(id ? i.name : 'Add item') + `<form data-f="item" data-id="${esc(id)}" style="display:grid;gap:12px" novalidate>
-    <div class="two"><label>Name<input name="name" value="${esc(i.name)}" maxlength="40" autocomplete="off"></label><label>Hindi name<input name="hi" value="${esc(i.hi)}" maxlength="40" autocomplete="off"></label></div>
-    <div class="two"><label>Category<select name="cat">${[...new Set([...ITEM_CATS, i.cat])].map(c => `<option ${c === i.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Unit<input name="unit" value="${esc(i.unit)}" maxlength="12" placeholder="cup, stick, L" autocapitalize="none"></label></div>
-    <div class="two"><label>Sell price (₹)<input name="price" type="number" inputmode="decimal" step="any" min="0" value="${i.price || ''}" placeholder="0 if not sold"></label><label>Buy price per unit (₹)<input name="cost" type="number" inputmode="decimal" step="any" min="0" value="${i.cost || ''}"></label></div>
-    <div class="two"><label>Units in a pack<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${i.pack}"></label><label>Alert when stock is<input name="min" type="number" inputmode="decimal" step="any" min="0" value="${i.min}"></label></div>
-    <label class="check"><input type="checkbox" name="track" ${i.track || rec && Object.keys(rec).length ? 'checked' : ''}>Keep a stock count for this item</label>
-    ${ing.length ? `<details ${Object.keys(rec).length ? 'open' : ''}><summary style="font-weight:700;padding:8px 0">Recipe: what one ${esc(i.name || 'item')} uses</summary><p class="mute" style="margin-bottom:8px">For chai, enter the milk, tea, sugar and cup in one serving. Leave empty for ready-made items.</p><div style="display:grid;gap:8px">${ing.map(x => `<label class="row" style="display:flex">${esc(x.name)} (${esc(x.unit)})<input style="width:110px;flex:none" type="number" inputmode="decimal" step="any" min="0" data-r="${esc(x.id)}" value="${rec[x.id] || ''}"></label>`).join('')}</div></details>` : ''}
-    ${id ? `<label class="check"><input type="checkbox" name="active" ${i.active ? 'checked' : ''}>In use</label>` : ''}<div class="err" role="alert"></div><button class="btn gold">Save item</button></form>`);
+const KINDS = {
+  made: { tab: 'We make it', title: 'Tea, coffee and food we make', add: '+ Add tea, coffee or food', cats: ['Tea/Coffee', 'Snacks'], unit: 'cup', help: 'Made fresh and sold, such as tea, black tea or lemon tea. It has no stock count.' },
+  ready: { tab: 'We buy and sell', title: 'Stock we sell', add: '+ Add stock item', cats: ['Sutta', 'Biscuits', 'Snacks', 'Cold Drinks', 'Other'], unit: 'packet', help: 'Bought ready-made and sold, such as sutta or biscuits. Its stock is counted.' },
+  used: { tab: 'We use it', title: 'Supplies we use', add: '+ Add supply', cats: ['Raw Material', 'Cups'], unit: 'L', help: 'Used to make tea and coffee, such as milk, sugar or cups. Its stock is counted, but it is not sold.' }
+};
+const kindOf = i => (!i.track ? 'made' : i.price > 0 ? 'ready' : 'used');
+function itemSheet(id, kind) {
+  const i = id ? item(id) : { name: '', hi: '', cat: '', unit: '', pack: 1, price: '', cost: '', min: '', active: true, recipe: [] };
+  const now = kind || kindOf(i), k = KINDS[now], made = now === 'made', cats = k.cats.includes(i.cat) || !id || kindOf(i) !== now ? k.cats : [i.cat, ...k.cats];
+  const ing = items().filter(x => x.id !== id && x.active && kindOf(x) === 'used'), rec = Object.fromEntries((i.recipe || []).map(r => [r.id, r.qty]));
+  const num = (n, l, v, ph) => `<label>${l}<input name="${n}" type="number" inputmode="decimal" step="any" min="0" value="${v || ''}" placeholder="${ph || ''}"></label>`;
+  const typed = $('#sheet form[data-f=item]') ? Object.fromEntries([...$('#sheet form').elements].filter(x => x.name).map(x => [x.name, x.value])) : null;
+  openSheet(() => head(id ? i.name : k.add.slice(2)) + seg('kind', Object.keys(KINDS).map(x => [x, KINDS[x].tab]), now) + `<p class="mute">${k.help}</p>
+    <form data-f="item" data-id="${esc(id)}" data-kind="${now}" style="display:grid;gap:12px" novalidate>
+    <div class="two"><label>Name<input name="name" value="${esc(i.name)}" maxlength="40" autocomplete="off" placeholder="${made ? 'e.g. Lemon tea' : now === 'ready' ? 'e.g. Goodday' : 'e.g. Milk'}"></label><label>Hindi name<input name="hi" value="${esc(i.hi)}" maxlength="40" autocomplete="off"></label></div>
+    <div class="two"><label>Category<select name="cat">${cats.map(c => `<option ${c === i.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label><label>Unit<input name="unit" value="${esc(i.unit)}" maxlength="12" placeholder="${k.unit}" autocapitalize="none"></label></div>
+    ${now === 'used' ? num('cost', 'Buy price per unit (₹)', i.cost) : `<div class="two">${num('price', 'Sell price (₹)', i.price)}${num('cost', made ? 'Cost to make one (₹)' : 'Buy price per unit (₹)', i.cost, made ? 'if no recipe' : '')}</div>`}
+    ${made ? '' : `<div class="two">${num('pack', 'Units in a pack', i.pack)}${num('min', 'Alert when stock is', i.min)}</div>`}
+    ${made ? (ing.length ? `<details ${Object.keys(rec).length ? 'open' : ''}><summary style="font-weight:700;padding:8px 0">Recipe (optional): what one ${esc(i.name || 'cup')} uses</summary><p class="mute" style="margin-bottom:8px">Each sale then reduces your milk, sugar and cups. Leave it empty if you don't want this.</p><div style="display:grid;gap:8px">${ing.map(x => `<label class="row" style="display:flex">${esc(x.name)} (${esc(x.unit)})<input style="width:110px;flex:none" type="number" inputmode="decimal" step="any" min="0" data-r="${esc(x.id)}" value="${rec[x.id] || ''}"></label>`).join('')}</div></details>` : '<p class="mute">Tip: add milk, sugar and cups under "We use it" first if you want each sale to reduce them.</p>') : ''}
+    ${id ? `<label class="check"><input type="checkbox" name="active" ${i.active ? 'checked' : ''}>In use (untick to hide it for a while)</label>` : ''}<div class="err" role="alert"></div><button class="btn gold">Save</button>
+    ${id ? `<button type="button" class="btn soft" style="color:var(--bad)" data-a="delitem" data-v="${esc(id)}">Delete ${esc(i.name)}</button>` : ''}</form>`);
+  if (typed) ['name', 'hi', 'unit', 'price', 'cost', 'pack', 'min'].forEach(n => { const el = $(`#sheet [name=${n}]`); if (el && typed[n]) el.value = typed[n]; });
 }
 function personSheet(id) {
   const u = id ? S.boot.users.find(x => x.id === id) : { name: '', role: 'worker', active: true };
@@ -424,10 +435,10 @@ function personSheet(id) {
     <label>${id ? 'New PIN (leave empty to keep)' : 'PIN'}<input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><span class="mute" style="font-weight:400">This is all they need to log in. Worker 4 to 8 digits, owner 6 to 8. Everyone needs a different PIN.</span></label>
     ${id ? `<label class="check"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}>Can log in</label>` : ''}<div class="err" role="alert"></div><button class="btn gold">Save</button></form>`);
 }
-async function ownerSave(f, action, data) { // needs internet, so the owner knows it is really saved
+async function ownerSave(f, action, data, done = 'Saved') { // needs internet, so the owner knows it is really saved
   const btn = f.querySelector('.btn'), err = f.querySelector('.err');
   btn.disabled = true; err.textContent = '';
-  try { useBoot(await call(action, data)); order = []; repCache.clear(); closeSheet(); render(); toast('Saved'); } catch (e) { btn.disabled = false; err.textContent = e.message; }
+  try { useBoot(await call(action, data)); order = []; repCache.clear(); closeSheet(); render(); toast(done); } catch (e) { btn.disabled = false; err.textContent = e.message; const d = f.querySelector('[data-a=delitem]'); if (d) { d.disabled = false; delete d.dataset.sure; d.textContent = 'Delete'; } }
 }
 
 /* ---------- Reports ---------- */
@@ -551,7 +562,8 @@ const act = {
   epaid(v, k, el) { S.exp.paid = v; el.parentNode.querySelectorAll('button').forEach(c => c.classList.toggle('on', c === el)); }, packs(v) { $('[name=qty]').value = v; },
   stock(v) { stockSheet(v); }, smode(v) { stockSheet($('#sheet form').dataset.id, v); },
   sub(v) { S.sub = v; if (v === 'log') { S.log = null; load('log', r => { S.log = r.log; }); } if (v === 'entries') S.entDate = ''; render(); scrollTo(0, 0); },
-  item: itemSheet, person: personSheet, clearfail() { S.failed = []; store.set('failed', []); render(); },
+  item(v) { itemSheet(v); }, additem(v) { closeSheet(); itemSheet('', v); }, kind(v) { itemSheet($('#sheet form').dataset.id, v); },
+  delitem(v, k, el) { sure(el, () => ownerSave(el.form, 'deleteItem', { id: v }, 'Deleted')); }, person: personSheet, clearfail() { S.failed = []; store.set('failed', []); render(); },
   cancel(v, k) { openSheet(() => head('Cancel this entry?', 'It stays in the Sheet, marked as cancelled.') + `<form data-f="cancel" data-id="${esc(v)}" data-k="${esc(k)}" style="display:grid;gap:12px"><label>Reason<input name="reason" maxlength="100" required autocomplete="off"></label><button class="btn red">Cancel entry</button></form>`); },
   async invite(v, k, el) {
     el.disabled = true;
@@ -599,8 +611,8 @@ document.addEventListener('submit', e => {
     },
     expense: () => saveExpense(f), stock: () => saveStock(f), close: () => closeDay(f),
     cancel: () => { const past = S.entList && S.entList.find(x => x.id === id); if (past) past.off = true; closeSheet(); undo(id, f.dataset.k, v('reason')); },
-    item: () => ownerSave(f, 'saveItem', { item: { id, name: v('name'), hi: v('hi'), cat: v('cat'), unit: v('unit'), pack: v('pack'), cost: v('cost'), price: v('price'), min: v('min'), track: f.track.checked, active: f.active ? f.active.checked : true,
-      recipe: [...f.querySelectorAll('[data-r]')].filter(x => Number(x.value) > 0).map(x => ({ id: x.dataset.r, qty: Number(x.value) })) } }),
+    item: () => { if (f.dataset.kind !== 'used' && !(Number(v('price')) > 0)) { f.querySelector('.err').textContent = 'Enter the sell price'; return; } ownerSave(f, 'saveItem', { item: { id, name: v('name'), hi: v('hi'), cat: v('cat'), unit: v('unit') || (f.dataset.kind === 'made' ? 'cup' : ''), pack: v('pack') || 1, cost: v('cost'), price: v('price'), min: v('min'), track: f.dataset.kind !== 'made', active: f.active ? f.active.checked : true,
+      recipe: [...f.querySelectorAll('[data-r]')].filter(x => Number(x.value) > 0).map(x => ({ id: x.dataset.r, qty: Number(x.value) })) } }); },
     person: () => ownerSave(f, 'saveUser', { user: { id, name: v('name'), role: v('role'), pin: v('pin'), active: f.active ? f.active.checked : true } }),
     settings: () => ownerSave(f, 'saveSettings', { settings: Object.fromEntries(['monthlyFixed', 'monthlyTarget', 'cashLimit', 'openingCash', 'reportEmail'].map(k => [k, v(k)])) })
   })[f.dataset.f]();
