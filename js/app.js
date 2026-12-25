@@ -14,7 +14,7 @@ const HI = {
   'Everything is in stock.': 'सब सामान है।', 'All stock': 'सारा स्टॉक', 'Wasted': 'खराब', 'Staff use': 'स्टाफ ने लिया', 'Count': 'गिनती', 'Add': 'जोड़ें',
   'How many did you count?': 'गिनकर कितना है?', 'How many?': 'कितना?', 'Daily closing': 'दिन का हिसाब', 'Cash given to owner (₹)': 'मालिक को दिया कैश (₹)',
   'Cash left in drawer (₹)': 'गल्ले में बचा कैश (₹)', 'UPI received (₹)': 'UPI से आया (₹)', 'Close the day': 'दिन बंद करें', 'Today is closed.': 'आज का हिसाब हो गया।',
-  'My entries today': 'आज की मेरी एंट्री', 'Log out': 'लॉग आउट', 'Who are you?': 'आप कौन हैं?', 'Enter PIN': 'PIN डालें', 'Open': 'खोलें', 'Back': 'वापस',
+  'My entries today': 'आज की मेरी एंट्री', 'Log out': 'लॉग आउट', 'Enter your PIN': 'अपना PIN डालें', 'Open': 'खोलें', 'Back': 'वापस',
   'Tea/Coffee': 'चाय/कॉफी', 'Sutta': 'सुट्टा', 'Biscuits': 'बिस्किट', 'Snacks': 'नाश्ता', 'Cups': 'कप', 'Raw Material': 'कच्चा माल', 'Gas': 'गैस', 'Water': 'पानी',
   'Milk': 'दूध', 'Electricity': 'बिजली', 'Rent': 'किराया', 'Salary': 'तनख्वाह', 'Repair': 'मरम्मत', 'Misc': 'अन्य', 'waiting': 'बाकी', 'Cancelled': 'रद्द',
   'No items yet. An owner can add them in More.': 'अभी कोई आइटम नहीं। मालिक "और" में जोड़ सकते हैं।', 'Count the drawer first, then fill this in.': 'पहले गल्ला गिनें, फिर भरें।',
@@ -34,7 +34,7 @@ try { localStorage.removeItem('chaio_cache'); } catch (e) { /* old version's pub
 
 const S = {
   device: store.get('device', ''), ses: store.get('ses', null), boot: store.get('boot', null), out: store.get('out', []), failed: store.get('failed', []),
-  lang: store.get('lang', 'en'), names: store.get('names', []), tab: 'sale', cat: 'All', cart: {}, exp: { mode: 'purchase', cat: 'Gas', paid: 'Cash' },
+  lang: store.get('lang', 'en'), tab: 'sale', cat: 'All', cart: {}, exp: { mode: 'purchase', cat: 'Gas', paid: 'Cash' },
   gate: { pin: '' }, rep: { mode: 'day', by: 'q' }, sub: '', busy: false, sending: false
 };
 let order = []; // tile order, fixed while the app is open so fingers can learn it
@@ -218,11 +218,9 @@ function gate() {
       <label>Name for this phone<input name="phone" maxlength="40" placeholder="e.g. Shop phone" value="${esc(g.phone)}"></label><button class="btn gold">Approve this phone</button></form>
       <div class="err">${esc(g.err)}</div></div>`;
   }
-  if (!g.user) return `<div class="gate"><div class="row"><h1>Chaio</h1><button class="pill" data-a="lang">${S.lang === 'hi' ? 'English' : 'हिंदी'}</button></div><p>${T('Who are you?')}</p>
-    ${S.names.map(u => `<button class="person" data-a="who" data-v="${esc(u.id)}">${esc(u.name)}</button>`).join('')}<div class="err">${esc(g.err)}</div></div>`;
   const len = g.pin.length;
-  return `<div class="gate"><div class="row"><h2>${esc((S.names.find(u => u.id === g.user) || {}).name)}</h2><button class="pill" data-a="who" data-v="">${T('Back')}</button></div>
-    <p>${T('Enter PIN')}</p><div class="dots" role="img" aria-label="${len} digits entered">${[...Array(Math.max(4, len))].map((_, i) => `<i class="${i < len ? 'on' : ''}"></i>`).join('')}</div><div class="err" role="alert">${esc(g.err)}</div>
+  return `<div class="gate"><div class="row"><h1>Chaio</h1><button class="pill" data-a="lang">${S.lang === 'hi' ? 'English' : 'हिंदी'}</button></div>
+    <p>${T('Enter your PIN')}</p><div class="dots" role="img" aria-label="${len} digits entered">${[...Array(Math.max(4, len))].map((_, i) => `<i class="${i < len ? 'on' : ''}"></i>`).join('')}</div><div class="err" role="alert">${esc(g.err)}</div>
     <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button data-a="key" data-v="${k}">${k}</button>`).join('')}<button data-a="key" data-v="del" aria-label="Delete">⌫</button><button data-a="key" data-v="0">0</button>
     <button class="go" data-a="login" ${len < 4 || S.busy ? 'disabled' : ''}>${S.busy ? '…' : T('Open')}</button></div></div>`;
 }
@@ -230,7 +228,7 @@ async function login() {
   if (S.busy || S.gate.pin.length < 4) return;
   S.busy = true; S.gate.err = ''; render();
   try {
-    const b = await call('login', { user: S.gate.user, pin: S.gate.pin });
+    const b = await call('login', { pin: S.gate.pin });
     S.ses = { t: b.session, exp: b.exp }; store.set('ses', S.ses);
     useBoot(b); S.gate = { pin: '' }; order = [];
   } catch (e) { S.gate.pin = ''; S.gate.err = e.message; }
@@ -240,14 +238,14 @@ async function join(data) {
   try {
     const r = await call('join', data);
     if (r.needOwner) { S.gate = { ...S.gate, ...data, first: true, err: '', pin: '' }; render(); return; }
-    S.device = r.device; S.names = r.names; store.set('device', r.device); store.set('names', r.names);
+    S.device = r.device; store.set('device', r.device);
     S.gate = { pin: '' };
   } catch (e) { S.gate = { ...S.gate, ...data, pin: '', err: e.message }; }
   render();
 }
-async function loadNames() {
+async function checkPhone() { // tells a switched-off phone straight away
   if (!S.device || loggedIn()) return;
-  try { const r = await call('names'); S.names = r.names; store.set('names', r.names); if (!S.gate.user) render(); } catch (e) { S.gate.err = S.names.length && e.code === 'net' ? '' : e.message; render(); }
+  try { await call('names'); } catch (e) { if (e.code !== 'net') { S.gate.err = e.message; render(); } }
 }
 
 /* ---------- Sale ---------- */
@@ -423,7 +421,7 @@ function personSheet(id) {
   const u = id ? S.boot.users.find(x => x.id === id) : { name: '', role: 'worker', active: true };
   openSheet(() => head(id ? u.name : 'Add person') + `<form data-f="person" data-id="${esc(id)}" style="display:grid;gap:12px" novalidate><label>Name<input name="name" value="${esc(u.name)}" maxlength="30" autocomplete="off"></label>
     <label>Role<select name="role"><option value="worker" ${u.role === 'worker' ? 'selected' : ''}>Worker: records entries only</option><option value="owner" ${u.role === 'owner' ? 'selected' : ''}>Owner: sees and changes everything</option></select></label>
-    <label>${id ? 'New PIN (leave empty to keep)' : 'PIN'}<input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><span class="mute" style="font-weight:400">Worker 4 to 8 digits, owner 6 to 8 digits.</span></label>
+    <label>${id ? 'New PIN (leave empty to keep)' : 'PIN'}<input name="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"><span class="mute" style="font-weight:400">This is all they need to log in. Worker 4 to 8 digits, owner 6 to 8. Everyone needs a different PIN.</span></label>
     ${id ? `<label class="check"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}>Can log in</label>` : ''}<div class="err" role="alert"></div><button class="btn gold">Save</button></form>`);
 }
 async function ownerSave(f, action, data) { // needs internet, so the owner knows it is really saved
@@ -544,7 +542,6 @@ const keep = fn => { const y = scrollY; fn(); scrollTo(0, y); };
 /* ---------- Taps, typing and forms ---------- */
 const act = {
   close: closeSheet, login, csv, lang() { S.lang = S.lang === 'hi' ? 'en' : 'hi'; store.set('lang', S.lang); render(); },
-  who(v) { S.gate = { pin: '', user: v }; render(); },
   key(v) { const g = S.gate; g.pin = v === 'del' ? g.pin.slice(0, -1) : (g.pin + v).slice(0, 8); g.err = ''; render(); },
   tab(v) { S.tab = v; S.sub = ''; if (v === 'reports') S.rep.err = ''; render(); scrollTo(0, 0); },
   cat(v) { S.cat = v; keep(render); }, plus(v) { setQty(v, (S.cart[v] || 0) + 1); }, minus(v) { setQty(v, (S.cart[v] || 0) - 1); },
@@ -570,7 +567,7 @@ const act = {
   rmode(v) { S.rep = { ...S.rep, mode: v, h: -1, d: -1, err: '' }; render(); }, rby(v) { S.rep.by = v; keep(render); }, rh(v) { S.rep.h = Number(v); keep(render); }, rd(v) { S.rep.d = Number(v); keep(render); },
   retry() { S.rep.err = ''; render(); },
   sync() { if (S.out.length) toast(`${S.out.length} ${T('waiting')}`); repCache.clear(); send(); refresh(); },
-  logout() { endSession(); loadNames(); }
+  logout() { endSession(); checkPhone(); }
 };
 function sure(el, fn) { if (el.dataset.sure) { el.disabled = true; fn(); } else { el.dataset.sure = '1'; el.textContent = T('Tap again to confirm'); } }
 async function ownerCall(action, data) { try { useBoot(await call(action, data)); if (loggedIn()) render(); } catch (e) { toast(e.message, true); render(); } }
@@ -615,7 +612,7 @@ if (code) { S.gate.code = code[1]; history.replaceState(null, '', location.pathn
 if (S.ses && S.ses.exp <= Date.now()) { S.ses = null; store.del('ses'); store.del('boot'); S.boot = null; }
 render();
 if (S.boot) S.out.forEach(e => applyStock(e));
-if (loggedIn()) refresh(); else loadNames();
+if (loggedIn()) refresh(); else checkPhone();
 send();
 addEventListener('online', () => { send(); refresh(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (S.boot && !loggedIn()) endSession(); send(); refresh(); } });
