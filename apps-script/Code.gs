@@ -130,6 +130,7 @@ function join_(d) {
   if (inv.kind === 'owner') {
     if (!text_(d.name, 30)) return { needOwner: true }; // the phone now asks for a name and PIN
     by = text_(d.name, 30);
+    uniquePin_(d.pin, '');
     append_('Users', [newUser_(by, 'owner', d.pin)]);
   }
   props_().deleteProperty(key);
@@ -155,6 +156,17 @@ function pinHash_(pin, salt, role) {
   return hash_(salt + p + secret_());
 }
 
+function byPin_(pin, meta) {
+  const key = secret_();
+  return meta.users.find(u => on_(u.active) && hash_(u.salt + String(pin || '') + key) === u.pinHash) || null;
+}
+
+function uniquePin_(pin, id) {
+  const key = secret_();
+  const taken = meta_().users.some(u => u.id !== id && hash_(u.salt + String(pin) + key) === u.pinHash);
+  if (taken) fail_('pin', 'Someone else already uses this PIN. Choose a different one.');
+}
+
 function names_(meta) {
   return meta.users.filter(u => on_(u.active)).map(u => ({ id: u.id, name: u.name, role: u.role }));
 }
@@ -171,8 +183,8 @@ function login_(d, dev, meta) {
   const key = 'fails_' + dev.id;
   const fails = Number(cache.get(key)) || 0;
   if (fails >= MAX_PIN_FAILS) fail_('locked', 'Too many wrong PINs. Try again in 15 minutes.');
-  const u = meta.users.find(x => x.id === d.user && on_(x.active));
-  if (!u || hash_(u.salt + String(d.pin || '') + secret_()) !== u.pinHash) {
+  const u = byPin_(d.pin, meta); // PINs are unique, so the PIN alone says who this is
+  if (!u) {
     cache.put(key, String(fails + 1), 900);
     fail_('pin', 'Wrong PIN');
   }
@@ -631,6 +643,7 @@ function saveUser_(u, user) {
   const name = text_(u.name, 30);
   const role = u.role === 'owner' ? 'owner' : 'worker';
   if (!name) fail_('bad', 'Name is needed');
+  if (u.pin) uniquePin_(u.pin, u.id);
   if (u.id) {
     const old = meta_().users.find(x => x.id === u.id);
     if (!old) fail_('missing', 'Person not found');
