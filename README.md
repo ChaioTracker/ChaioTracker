@@ -4,7 +4,7 @@ A fast mobile app for running a tea shop. Workers record sales, expenses, stock 
 
 - **App:** GitHub Pages (free). Opens and records entries even without internet.
 - **Data:** a private Google Sheet, reached only through `apps-script/Code.gs` (free).
-- **Access:** only phones an owner has approved, and each person has their own PIN.
+- **Access:** only phones an owner has approved. Each person logs in with just their own PIN, set by an owner.
 
 **Never put a PIN, phone code or shop data in this repository. It is public.**
 
@@ -36,4 +36,4 @@ Backup copies are not deleted automatically. Remove old ones from Google Drive w
 - **Closing after midnight:** up to 4 am counts as the day before.
 - **Editing the Sheet by hand:** prices and names are safe to edit. Do not change `id` columns or the header row.
 - **After changing `Code.gs`:** repeat step 4.
-- **After changing the app:** raise the `v=3` numbers in `index.html` and `sw.js`, and the cache name in `sw.js`.
+- **After changing the app:** raise the `v=` numbers in `index.html` and `sw.js`, and the cache name in `sw.js`.
