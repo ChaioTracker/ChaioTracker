@@ -1,6 +1,6 @@
 // Opens the app instantly, even with no internet, then updates it in the background.
-const CACHE = 'chaio-v4';
-const SHELL = ['./', 'css/style.css?v=3', 'js/app.js?v=4', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'chaio-v5';
+const SHELL = ['./', 'css/style.css?v=3', 'js/app.js?v=5', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

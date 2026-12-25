@@ -15,7 +15,7 @@ A fast mobile app for running a tea shop. Workers record sales, expenses, stock 
 3. Copy the **owner code** from the Execution log. It works once, for 24 hours. Treat it like a password.
 4. **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy.** Keep *Execute as: Me* and *Who has access: Anyone*. The script itself refuses phones that are not approved. The web address stays the same.
 5. Open the app, enter the owner code, then choose your name and a 6 to 8 digit PIN.
-6. In **More**, add in this order: ingredients (milk, sugar, cups), menu items with their recipes, workers, then their phones.
+6. In **More**, add supplies (milk, sugar, cups), what you make (tea, coffee), stock you sell (sutta, biscuits), workers, then their phones. Tea and coffee are sold but never counted as stock.
 
 If you create a new deployment, put its web address in `API` at the top of `js/app.js`.
 
