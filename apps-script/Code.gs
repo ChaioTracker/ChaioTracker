@@ -110,6 +110,7 @@ function route_(d) {
     case 'entries': return { entries: entriesFor_(date_(d.date), null) };
     case 'log': return { log: tail_('ChangeLog', 60).reverse() };
     case 'saveItem': return locked_(() => saveItem_(d.item || {}, user));
+    case 'deleteItem': return locked_(() => deleteItem_(d.id, user));
     case 'saveUser': return locked_(() => saveUser_(d.user || {}, user));
     case 'invite': return locked_(() => ({ code: makeInvite_('phone') }));
     case 'setDevice': return locked_(() => setDevice_(d, user));
@@ -230,7 +231,7 @@ function boot_(user, meta) {
   const last = lastClosing_();
   const out = {
     user: { id: user.id, name: user.name, role: user.role },
-    items: meta.items.map(i => {
+    items: meta.items.filter(i => !gone_(i)).map(i => {
       const o = {
         id: i.id, name: i.name, hi: i.nameHi, cat: i.category, unit: i.unit, pack: Number(i.packSize) || 1,
         price: Number(i.sellPrice) || 0, min: Number(i.minThreshold) || 0, active: on_(i.active), track: tracked_(i, meta)
@@ -649,6 +650,18 @@ function saveItem_(i, user) {
   return boot_(user, meta_());
 }
 
+// Hides the item but keeps its row, so old sales and reports stay correct
+function deleteItem_(id, user) {
+  const meta = meta_();
+  const item = item_(id, meta);
+  const usedIn = meta.recipes.filter(r => r.ingredientId === item.id).map(r => item_(r.itemId, meta)).filter(i => !gone_(i)).map(i => i.name);
+  if (usedIn.length) fail_('bad', item.name + ' is used in the recipe of ' + usedIn.join(', ') + '. Remove it there first.');
+  patch_('Config', 'id', item.id, { active: 'DELETED' });
+  log_(user.name, 'Item deleted', item.id, item.name);
+  clearMeta_();
+  return boot_(user, meta_());
+}
+
 function saveUser_(u, user) {
   const name = text_(u.name, 30);
   const role = u.role === 'owner' ? 'owner' : 'worker';
@@ -697,7 +710,11 @@ function item_(id, meta) {
   return i;
 }
 function recipe_(item, meta) { return meta.recipes.filter(r => r.itemId === item.id); }
-function tracked_(item, meta) { return !recipe_(item, meta).length && String(item.track).toUpperCase() !== 'FALSE'; }
+// Tea and coffee are made to order, so they are sold but never counted as stock
+function tracked_(item, meta) {
+  if (item.category === 'Tea/Coffee' && Number(item.sellPrice) > 0) return false;
+  return !recipe_(item, meta).length && String(item.track).toUpperCase() !== 'FALSE';
+}
 function unitCost_(item, meta) {
   const r = recipe_(item, meta);
   if (!r.length) return Number(item.costPrice) || 0;
@@ -880,7 +897,8 @@ function stamp_(ms) { return Utilities.formatDate(new Date(ms), TZ, 'yyyy-MM-dd 
 function day_(ms) { return stamp_(ms).slice(0, 10); }
 function parse_(s) { return Date.parse(String(s).replace(' ', 'T') + '+05:30'); }
 function date_(s) { if (!/^\d{4}-\d\d-\d\d$/.test(String(s))) fail_('bad', 'Bad date'); return String(s); }
-function on_(v) { return String(v).toUpperCase() !== 'FALSE'; }
+function on_(v) { return ['FALSE', 'DELETED'].indexOf(String(v).toUpperCase()) === -1; }
+function gone_(i) { return String(i.active).toUpperCase() === 'DELETED'; }
 function text_(v, max) { return String(v === undefined || v === null ? '' : v).trim().slice(0, max); }
 function paid_(v) { if (v !== 'Cash' && v !== 'UPI') fail_('bad', 'Choose Cash or UPI'); return v; }
 function num_(v, min, max, what) {
